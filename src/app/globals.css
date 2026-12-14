@@ -3,19 +3,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f7f7f3;
-  --foreground: #14201b;
+  --background: #f6f6f2;
+  --foreground: #121d18;
   --surface: #ffffff;
-  --surface-muted: #f3f4ee;
-  --border-subtle: #e5e7df;
+  --surface-muted: #f2f3ed;
+  --border-subtle: #e4e6de;
+  --accent-pine: #144738;
 }
 
 .dark {
-  --background: #0c1311;
-  --foreground: #e8efea;
-  --surface: #131d1a;
-  --surface-muted: #1b2925;
-  --border-subtle: #253630;
+  --background: #0b110f;
+  --foreground: #e7eee9;
+  --surface: #121c19;
+  --surface-muted: #192622;
+  --border-subtle: #22332d;
+  --accent-pine: #34d399;
 }
 
 @theme inline {
@@ -30,12 +32,29 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(20, 71, 56, 0.16);
+}
+
+.dark ::selection {
+  background: rgba(52, 211, 153, 0.22);
+}
+
+/* Architectural hairline grid for hero status panel */
+.bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -43,10 +62,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(20, 71, 56, 0.22);
+  background: rgba(20, 71, 56, 0.2);
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(110, 231, 183, 0.22);
+  background: rgba(110, 231, 183, 0.2);
 }

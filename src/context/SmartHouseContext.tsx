@@ -14,15 +14,14 @@ import { supabase } from '@/lib/supabase';
 import {
   AppNotification,
   ControlLog,
-  DEVICE_ORDER,
   Device,
   DeviceCommand,
   Profile,
   RealtimeStatus,
-  SUBSYSTEM_ORDER,
   SensorReading,
   Subsystem,
 } from '@/types/smarthouse';
+import { DEVICE_ORDER, SUBSYSTEM_ORDER } from '@/lib/constants';
 
 export interface ToastItem {
   id: string;

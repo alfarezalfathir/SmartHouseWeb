@@ -1,12 +1,11 @@
 import {
   CommandStatus,
-  DEVICE_DEFAULT_NAMES,
   DeviceId,
   NormalizedReadingItem,
   NotificationSeverity,
-  SUBSYSTEM_META,
   SubsystemType,
 } from '@/types/smarthouse';
+import { DEVICE_DEFAULT_NAMES, SUBSYSTEM_META } from '@/lib/constants';
 
 const KEY_LABEL_MAP: Record<string, string> = {
   slot: 'Slot',

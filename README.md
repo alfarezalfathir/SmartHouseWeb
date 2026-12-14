@@ -4,12 +4,12 @@ Aplikasi web pemantauan dan pengendalian rumah pintar untuk proyek **Smart House
 
 ## Fitur Utama
 
-- **Dashboard Ringkasan (`/`)**: Menampilkan status keseluruhan rumah (jumlah subsistem online, kondisi keamanan, jumlah notifikasi belum dibaca, status otomatisasi perangkat), kartu metrik untuk 4 subsistem (`Parkiran`, `Jemuran & Lampu`, `Keamanan`, `Energi`), serta pratinjau notifikasi dan riwayat controlling terbaru.
+- **Dashboard Ringkasan (`/`)**: Menampilkan status operasional rumah, jumlah subsistem online, kondisi keamanan, notifikasi belum dibaca, status otomatisasi perangkat, kartu metrik untuk 4 subsistem (`Parkiran`, `Jemuran & Lampu`, `Keamanan`, `Energi`), serta pratinjau notifikasi dan riwayat controlling terbaru.
 - **Grafik Sensor (`/grafik`)**: Visualisasi data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts, lengkap dengan filter subsistem, parameter, rentang waktu (`1 Jam`, `6 Jam`, `24 Jam`, `7 Hari`, `Semua`), ringkasan nilai minimum/rata-rata/maksimum, dan ekspor cepat ke CSV.
 - **Kontrol & Otomatisasi (`/kontrol`)**: Pengendalian manual dan toggle mode otomatis untuk `Palang Parkir`, `Jemuran Pakaian`, `Lampu LED Rumah`, dan `Alarm Darurat` (dengan dialog konfirmasi untuk perangkat yang memiliki `requires_confirmation`), serta **Riwayat Controlling** gabungan dari `device_commands` dan `control_logs`.
 - **Notifikasi (`/notifikasi`)**: Daftar peringatan sistem dengan filter `Semua` / `Belum Dibaca`, filter tingkat keparahan (`critical`, `warning`, `info`), filter subsistem, toggle aktivasi peringatan, serta aksi `Tandai dibaca` dan `Dibaca Semua`.
 - **Laporan & Data (`/laporan`)**: Ekspor laporan ke format `.xlsx` (termasuk bundel multi-sheet lengkap) dan `.csv`, serta impor data massal dari file `.xlsx`, `.xls`, atau `.csv` ke tabel `sensor_readings` dan `notifications` dengan unduhan template dan validasi baris.
-- **Pengaturan (`/pengaturan`)**: Informasi akun dan peran pengguna (`profiles`), status koneksi Supabase, Realtime, keanggotaan `house_members`, diagnostik jumlah data tiap tabel, dan preferensi tema (`Mode Gelap` / `Mode Terang`) serta `Peringatan Notifikasi`.
+- **Pengaturan (`/pengaturan`)**: Informasi akun dan peran pengguna (`profiles`), status koneksi Supabase, Realtime, keanggotaan `house_members`, diagnostik jumlah data tiap tabel, serta preferensi tema (`Mode Gelap` / `Mode Terang`) dan `Peringatan Notifikasi`.
 - **Sinkronisasi Real-Time & Penanganan RLS**: Menggunakan Supabase Realtime (`postgres_changes`) dan autentikasi `signInWithPassword`, dengan tampilan state yang bersih saat tabel kosong atau dibatasi Row Level Security (RLS).
 
 ## Arsitektur & Alur Sistem
@@ -69,28 +69,54 @@ flowchart TD
 
 ```text
 src/
-├── app/
-│   ├── globals.css           # Konfigurasi tema Tailwind CSS v4 (terang dan gelap)
-│   ├── layout.tsx            # Root layout dengan SmartHouseProvider & shell navigasi
-│   ├── page.tsx              # Halaman Dashboard utama
-│   ├── grafik/page.tsx       # Halaman Grafik Sensor (Recharts)
-│   ├── kontrol/page.tsx      # Halaman Kontrol & Otomatisasi + Riwayat Controlling
-│   ├── notifikasi/page.tsx   # Halaman Notifikasi
-│   ├── laporan/page.tsx      # Halaman Export & Import Excel/CSV (XLSX)
-│   └── pengaturan/page.tsx   # Halaman Pengaturan, profil, & diagnostik koneksi
+├── app/                          # Route entrypoints Next.js App Router
+│   ├── globals.css               # Token tema Tailwind CSS v4 (terang dan gelap)
+│   ├── layout.tsx                # Root layout dengan SmartHouseProvider & shell navigasi
+│   ├── page.tsx                  # Rute Dashboard (/)
+│   ├── grafik/page.tsx           # Rute Grafik Sensor (/grafik)
+│   ├── kontrol/page.tsx          # Rute Kontrol & Otomatisasi (/kontrol)
+│   ├── notifikasi/page.tsx       # Rute Notifikasi (/notifikasi)
+│   ├── laporan/page.tsx          # Rute Laporan & Data (/laporan)
+│   └── pengaturan/page.tsx       # Rute Pengaturan (/pengaturan)
 ├── components/
-│   ├── AuthModal.tsx         # Modal login akun Supabase
-│   ├── ConfirmDialog.tsx     # Dialog konfirmasi untuk aksi perangkat sensitif
-│   ├── ControlRoomShell.tsx  # Sidebar desktop, top bar, bottom nav mobile, & toast
-│   ├── EmptyOrRlsState.tsx   # Tampilan informatif saat data kosong atau terbatasi RLS
-│   └── SubsystemIcon.tsx     # Ikon dan badge warna tiap subsistem & perangkat
+│   ├── ui/                       # Komponen UI reusable
+│   │   ├── ConfirmDialog.tsx     # Dialog konfirmasi aksi perangkat sensitif
+│   │   ├── EmptyOrRlsState.tsx   # Tampilan saat data kosong atau terbatasi RLS
+│   │   ├── StatusBadge.tsx       # Pill status konsisten (online, offline, alert)
+│   │   ├── SubsystemIcon.tsx     # Ikon dan badge warna tiap subsistem & perangkat
+│   │   └── Switch.tsx            # Komponen toggle switch aksesibel
+│   └── layout/                   # Kerangka navigasi & modal global
+│       ├── AuthModal.tsx         # Modal login akun Supabase
+│       └── ControlRoomShell.tsx  # Sidebar, header terpadu, bottom nav mobile, & toast
+├── features/                     # Modul fitur per domain halaman
+│   ├── dashboard/
+│   │   ├── DashboardView.tsx
+│   │   ├── HouseSummaryPanel.tsx
+│   │   └── SubsystemCard.tsx
+│   ├── sensors/
+│   │   ├── ParameterChartCard.tsx
+│   │   └── SensorChartsView.tsx
+│   ├── control/
+│   │   ├── ControlHistoryList.tsx
+│   │   ├── DeviceControlCard.tsx
+│   │   └── DeviceControlView.tsx
+│   ├── notifications/
+│   │   └── NotificationsView.tsx
+│   ├── reports/
+│   │   ├── ExportPanel.tsx
+│   │   ├── ImportPanel.tsx
+│   │   └── ReportsView.tsx
+│   └── settings/
+│       └── SettingsView.tsx
 ├── context/
-│   └── SmartHouseContext.tsx # State terpusat, Supabase Auth, dan Realtime postgres_changes
+│   └── SmartHouseContext.tsx     # State terpusat, Supabase Auth, dan Realtime postgres_changes
 ├── lib/
-│   ├── formatters.ts         # Parser JSONB readings/metrics dan formatter tanggal/status
-│   └── supabase.ts           # Inisialisasi Supabase client
+│   ├── constants.ts              # Konfigurasi navigasi, label subsistem, & perangkat
+│   ├── formatters.ts             # Parser JSONB readings/metrics & formatter tanggal/status
+│   ├── spreadsheet.ts            # Utilitas XLSX/CSV untuk export dan validasi import
+│   └── supabase.ts               # Inisialisasi Supabase client
 └── types/
-    └── smarthouse.ts         # Definisi tipe TypeScript untuk seluruh skema database
+    └── smarthouse.ts             # Definisi tipe TypeScript untuk skema database
 ```
 
 ## Cara Menjalankan Secara Lokal

@@ -32,17 +32,17 @@ export function AuthModal() {
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E5E7DF] bg-white shadow-2xl dark:border-[#253630] dark:bg-[#131D1A]">
-        <div className="bg-gradient-to-r from-[#144738] to-[#1E6C56] px-6 py-5 text-white">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E4E6DE] bg-white shadow-2xl dark:border-[#22332D] dark:bg-[#121C19]">
+        <div className="bg-[#123F32] px-6 py-5 text-white">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10">
                 <Lock className="h-4 w-4" />
               </div>
               <div>
                 <h2 className="text-base font-bold">Masuk ke Smart House 1</h2>
-                <p className="text-xs text-emerald-100/85">
-                  Autentikasi Supabase untuk akses data & kontrol
+                <p className="text-xs text-emerald-100/80">
+                  Autentikasi Supabase untuk akses data dan kontrol
                 </p>
               </div>
             </div>
@@ -67,7 +67,7 @@ export function AuthModal() {
           <div>
             <label
               htmlFor="sh-email"
-              className="mb-1.5 block text-xs font-semibold text-[#14201B] dark:text-[#E8EFEA]"
+              className="mb-1.5 block text-xs font-semibold text-[#121D18] dark:text-[#E7EEE9]"
             >
               Email Akun
             </label>
@@ -78,14 +78,14 @@ export function AuthModal() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@smarthouse.id"
-              className="w-full rounded-xl border border-[#E5E7DF] bg-[#F7F7F3] px-3.5 py-2.5 text-sm text-[#14201B] outline-none transition focus:border-[#144738] focus:bg-white dark:border-[#253630] dark:bg-[#1B2925] dark:text-[#E8EFEA] dark:focus:border-emerald-500"
+              className="w-full rounded-xl border border-[#E4E6DE] bg-[#F6F6F2] px-3.5 py-2.5 text-sm text-[#121D18] outline-none transition focus:border-[#144738] focus:bg-white dark:border-[#22332D] dark:bg-[#192622] dark:text-[#E7EEE9] dark:focus:border-emerald-500"
             />
           </div>
 
           <div>
             <label
               htmlFor="sh-password"
-              className="mb-1.5 block text-xs font-semibold text-[#14201B] dark:text-[#E8EFEA]"
+              className="mb-1.5 block text-xs font-semibold text-[#121D18] dark:text-[#E7EEE9]"
             >
               Kata Sandi
             </label>
@@ -96,7 +96,7 @@ export function AuthModal() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-[#E5E7DF] bg-[#F7F7F3] px-3.5 py-2.5 text-sm text-[#14201B] outline-none transition focus:border-[#144738] focus:bg-white dark:border-[#253630] dark:bg-[#1B2925] dark:text-[#E8EFEA] dark:focus:border-emerald-500"
+              className="w-full rounded-xl border border-[#E4E6DE] bg-[#F6F6F2] px-3.5 py-2.5 text-sm text-[#121D18] outline-none transition focus:border-[#144738] focus:bg-white dark:border-[#22332D] dark:bg-[#192622] dark:text-[#E7EEE9] dark:focus:border-emerald-500"
             />
           </div>
 
@@ -104,16 +104,16 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(false)}
-              className="rounded-xl border border-[#E5E7DF] px-4 py-2.5 text-sm font-medium text-[#5C6B63] transition hover:bg-[#F3F4EE] dark:border-[#253630] dark:text-[#98A8A0] dark:hover:bg-[#1B2925]"
+              className="rounded-xl border border-[#E4E6DE] px-4 py-2 text-xs font-semibold text-[#55635C] transition hover:bg-[#F2F3ED] dark:border-[#22332D] dark:text-[#98A8A0] dark:hover:bg-[#192622]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#144738] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B5C49] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#144738] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#1B5C49] disabled:opacity-60"
             >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Masuk
             </button>
           </div>
