@@ -1,36 +1,142 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Smart House 1 — Web Control Room
 
-## Getting Started
+Aplikasi web pemantauan dan pengendalian rumah pintar untuk proyek **Smart House 1 (Kelompok 4 — Praktikum Pemrograman IoT, Informatika ITENAS)**. Web Control Room ini dibangun dengan Next.js dan terhubung langsung ke backend Supabase yang sama dengan aplikasi mobile Flutter Smart House 1.
 
-First, run the development server:
+## Fitur Utama
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Dashboard Ringkasan (`/`)**: Menampilkan status keseluruhan rumah (jumlah subsistem online, kondisi keamanan, jumlah notifikasi belum dibaca, status otomatisasi perangkat), kartu metrik untuk 4 subsistem (`Parkiran`, `Jemuran & Lampu`, `Keamanan`, `Energi`), serta pratinjau notifikasi dan riwayat controlling terbaru.
+- **Grafik Sensor (`/grafik`)**: Visualisasi data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts, lengkap dengan filter subsistem, parameter, rentang waktu (`1 Jam`, `6 Jam`, `24 Jam`, `7 Hari`, `Semua`), ringkasan nilai minimum/rata-rata/maksimum, dan ekspor cepat ke CSV.
+- **Kontrol & Otomatisasi (`/kontrol`)**: Pengendalian manual dan toggle mode otomatis untuk `Palang Parkir`, `Jemuran Pakaian`, `Lampu LED Rumah`, dan `Alarm Darurat` (dengan dialog konfirmasi untuk perangkat yang memiliki `requires_confirmation`), serta **Riwayat Controlling** gabungan dari `device_commands` dan `control_logs`.
+- **Notifikasi (`/notifikasi`)**: Daftar peringatan sistem dengan filter `Semua` / `Belum Dibaca`, filter tingkat keparahan (`critical`, `warning`, `info`), filter subsistem, toggle aktivasi peringatan, serta aksi `Tandai dibaca` dan `Dibaca Semua`.
+- **Laporan & Data (`/laporan`)**: Ekspor laporan ke format `.xlsx` (termasuk bundel multi-sheet lengkap) dan `.csv`, serta impor data massal dari file `.xlsx`, `.xls`, atau `.csv` ke tabel `sensor_readings` dan `notifications` dengan unduhan template dan validasi baris.
+- **Pengaturan (`/pengaturan`)**: Informasi akun dan peran pengguna (`profiles`), status koneksi Supabase, Realtime, keanggotaan `house_members`, diagnostik jumlah data tiap tabel, dan preferensi tema (`Mode Gelap` / `Mode Terang`) serta `Peringatan Notifikasi`.
+- **Sinkronisasi Real-Time & Penanganan RLS**: Menggunakan Supabase Realtime (`postgres_changes`) dan autentikasi `signInWithPassword`, dengan tampilan state yang bersih saat tabel kosong atau dibatasi Row Level Security (RLS).
+
+## Arsitektur & Alur Sistem
+
+### 1. Alur Data & Sinkronisasi Real-Time
+
+```mermaid
+flowchart LR
+    IoT["Perangkat IoT dan Aplikasi Mobile"] -->|"Tulis pembacaan sensor dan status"| DB[("Supabase PostgreSQL + RLS")]
+    Web["Web Control Room (Next.js)"] -->|"Autentikasi (Auth) dan Query"| DB
+    Web -->|"Kirim perintah (device_commands)"| DB
+    DB -->|"Stream perubahan (postgres_changes)"| RT["Supabase Realtime"]
+    RT -->|"Update otomatis state UI"| Web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Alur Pengendalian Perangkat
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```mermaid
+flowchart TD
+    A["Pengguna menekan tombol aksi atau switch Mode Otomatis"] --> B{"Apakah perangkat butuh konfirmasi?"}
+    B -->|"Ya"| C["Tampilkan dialog konfirmasi"]
+    B -->|"Tidak"| D["Insert baris baru ke tabel device_commands (status: sending)"]
+    C -->|"Konfirmasi"| D
+    C -->|"Batal"| Z["Aksi dibatalkan"]
+    D --> E["Perangkat / Backend memproses perintah"]
+    E --> F["Update status device_commands (success / failed) dan tabel devices"]
+    F --> G["Supabase Realtime mendorong perubahan ke Web Control Room"]
+    G --> H["Status perangkat dan Riwayat Controlling terbarui otomatis"]
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Teknologi yang Digunakan
 
-## Learn More
+| Komponen | Paket / Versi |
+| --- | --- |
+| Framework | Next.js 16 (`next@16.5.1`) dengan App Router |
+| UI Library | React 19 (`react@19.3.1`), TypeScript 5 |
+| Styling | Tailwind CSS v4 (`tailwindcss@4.3.3`) |
+| Backend & Realtime | `@supabase/supabase-js` |
+| Grafik Sensor | `recharts` |
+| Export & Import Data | `xlsx` |
+| Ikon | `lucide-react` |
 
-To learn more about Next.js, take a look at the following resources:
+## Skema Tabel Supabase
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Tabel | Kolom Utama | Kegunaan |
+| --- | --- | --- |
+| `profiles` | `id`, `name`, `role`, `created_at` | Data nama dan peran pengguna |
+| `house_members` | `user_id`, `added_at` | Daftar pengguna yang memiliki akses rumah (RLS) |
+| `subsystems` | `type`, `title`, `is_online`, `has_alert`, `readings`, `metrics`, `last_seen_at`, `updated_at` | Status dan metrik terkini 4 subsistem rumah |
+| `devices` | `id`, `subsystem`, `name`, `is_auto_mode`, `automation_rule`, `is_active`, `active_label`, `inactive_label`, `action_on_label`, `action_off_label`, `requires_confirmation`, `updated_at` | Konfigurasi dan status aktual 4 perangkat |
+| `device_commands` | `id`, `device_id`, `target_active`, `target_auto_mode`, `command_label`, `status`, `actor`, `requested_by`, `error`, `created_at`, `completed_at` | Antrean dan status eksekusi perintah kontrol |
+| `sensor_readings` | `id`, `subsystem`, `parameter_name`, `unit`, `value`, `recorded_at` | Riwayat pembacaan sensor untuk grafik dan laporan |
+| `notifications` | `id`, `alert_key`, `title`, `message`, `subsystem`, `severity`, `is_read`, `created_at` | Peringatan bahaya dan informasi sistem |
+| `control_logs` | `id`, `device_name`, `command_label`, `created_at`, `status` | Log riwayat controlling tambahan (opsional jika tersedia) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Struktur Direktori
 
-## Deploy on Vercel
+```text
+src/
+├── app/
+│   ├── globals.css           # Konfigurasi tema Tailwind CSS v4 (terang dan gelap)
+│   ├── layout.tsx            # Root layout dengan SmartHouseProvider & shell navigasi
+│   ├── page.tsx              # Halaman Dashboard utama
+│   ├── grafik/page.tsx       # Halaman Grafik Sensor (Recharts)
+│   ├── kontrol/page.tsx      # Halaman Kontrol & Otomatisasi + Riwayat Controlling
+│   ├── notifikasi/page.tsx   # Halaman Notifikasi
+│   ├── laporan/page.tsx      # Halaman Export & Import Excel/CSV (XLSX)
+│   └── pengaturan/page.tsx   # Halaman Pengaturan, profil, & diagnostik koneksi
+├── components/
+│   ├── AuthModal.tsx         # Modal login akun Supabase
+│   ├── ConfirmDialog.tsx     # Dialog konfirmasi untuk aksi perangkat sensitif
+│   ├── ControlRoomShell.tsx  # Sidebar desktop, top bar, bottom nav mobile, & toast
+│   ├── EmptyOrRlsState.tsx   # Tampilan informatif saat data kosong atau terbatasi RLS
+│   └── SubsystemIcon.tsx     # Ikon dan badge warna tiap subsistem & perangkat
+├── context/
+│   └── SmartHouseContext.tsx # State terpusat, Supabase Auth, dan Realtime postgres_changes
+├── lib/
+│   ├── formatters.ts         # Parser JSONB readings/metrics dan formatter tanggal/status
+│   └── supabase.ts           # Inisialisasi Supabase client
+└── types/
+    └── smarthouse.ts         # Definisi tipe TypeScript untuk seluruh skema database
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Cara Menjalankan Secara Lokal
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 1. Prasyarat
+
+- Node.js versi 20 atau lebih baru
+- Project Supabase yang sudah memiliki tabel pada skema di atas
+
+### 2. Instalasi Dependensi
+
+```bash
+cd smarthouse-web
+npm install
+```
+
+### 3. Konfigurasi Environment
+
+Buat file `.env.local` di dalam folder `smarthouse-web`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key-anda>
+```
+
+### 4. Konfigurasi Akses Pengguna (RLS) & Realtime di Supabase
+
+Jika tabel mengaktifkan Row Level Security (RLS):
+
+1. Buat atau pilih akun di **Supabase Dashboard -> Authentication -> Users**.
+2. Salin **User UID** akun tersebut dan masukkan ke tabel **`house_members`** pada kolom `user_id`.
+3. *(Opsional)* Tambahkan baris dengan `id` yang sama pada tabel **`profiles`** untuk menampilkan nama dan peran pengguna di Dashboard serta Pengaturan.
+4. Pastikan publikasi **Realtime** diaktifkan pada tabel `subsystems`, `devices`, `device_commands`, dan `notifications` (serta `sensor_readings` / `control_logs` jika diperlukan) agar perubahan langsung tampil tanpa muat ulang.
+
+### 5. Menjalankan Aplikasi
+
+```bash
+# Mode development
+npm run dev
+
+# Pemeriksaan lint
+npm run lint
+
+# Build produksi & jalankan server
+npm run build
+npm run start
+```
+
+Buka `http://localhost:3000` di browser, lalu masuk menggunakan tombol **Masuk Akun Supabase**.
