@@ -4,7 +4,7 @@ Aplikasi web pemantauan dan pengendalian rumah pintar untuk proyek **Smart House
 
 ## Fitur Utama
 
-- **Dashboard Ringkasan (`/`)**: Menampilkan status operasional rumah dengan radial health ring, indikator visual 4 subsistem (`Parkiran` denah slot & palang, `Jemuran & Lampu` meter suhu/kelembapan, `Keamanan` gauge kadar gas & deteksi api, `Energi` indikator sel baterai), grafik tren sensor real-time, kontrol cepat perangkat, serta pratinjau notifikasi dan riwayat controlling terbaru.
+- **Dashboard Ringkasan (`/`)**: Panel showcase visual Smart House 1 dengan kartu kaca `Ringkasan Rumah` (semi-circle gauge status online, keamanan, dan otomatisasi), kartu energi segmented bar, aktivitas & tren sensor (histogram dan stepped area chart kadar gas `ppm`), kartu metrik cepat (`Suhu Ruang`, `Kelembapan`, `Slot Parkiran`, `Jemuran & Lampu`), serta panel kontrol cepat perangkat, riwayat controlling, dan notifikasi terbaru.
 - **Grafik Sensor (`/grafik`)**: Visualisasi data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts, lengkap dengan filter subsistem, parameter, rentang waktu (`1 Jam`, `6 Jam`, `24 Jam`, `7 Hari`, `Semua`), ringkasan nilai minimum/rata-rata/maksimum, dan ekspor cepat ke CSV.
 - **Kontrol & Otomatisasi (`/kontrol`)**: Pengendalian manual dan toggle mode otomatis untuk `Palang Parkir`, `Jemuran Pakaian`, `Lampu LED Rumah`, dan `Alarm Darurat` (dengan dialog konfirmasi untuk perangkat yang memiliki `requires_confirmation`), serta **Riwayat Controlling** gabungan dari `device_commands` dan `control_logs`.
 - **Notifikasi (`/notifikasi`)**: Daftar peringatan sistem dengan filter `Semua` / `Belum Dibaca`, filter tingkat keparahan (`critical`, `warning`, `info`), filter subsistem, toggle aktivasi peringatan, serta aksi `Tandai dibaca` dan `Dibaca Semua`.
@@ -40,6 +40,79 @@ flowchart TD
     G --> H["Status perangkat dan Riwayat Controlling terbarui otomatis"]
 ```
 
+## Pemisahan Layer Kode (`src/`)
+
+Basis kode dipisahkan secara tegas antara **layer koneksi IoT/Supabase** dan **layer UI**:
+
+- `src/iot/`: seluruh service koneksi Supabase (`authService`, `telemetryService`, `controlService`, `notificationService`, `realtimeService`), tipe skema database (`types.ts`), dan parser payload JSONB sensor (`parser.ts`).
+- `src/state/`: `SmartHouseContext.tsx` yang menghubungkan layanan pada `src/iot/` ke React state dan aksi UI.
+- `src/ui/`: seluruh komponen tampilan (`common/`, `layout/`, `views/`) tanpa pemanggilan langsung ke client Supabase.
+- `src/app/`: route entrypoints tipis Next.js App Router (`/`, `/grafik`, `/kontrol`, `/notifikasi`, `/laporan`, `/pengaturan`).
+- `src/lib/`: konfigurasi `supabase.ts`, konstanta navigasi (`constants.ts`), pemformat tanggal/status (`formatters.ts`), dan utilitas Excel/CSV (`spreadsheet.ts`).
+
+```text
+src/
+├── app/                              # Route entrypoints Next.js App Router
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── grafik/page.tsx
+│   ├── kontrol/page.tsx
+│   ├── notifikasi/page.tsx
+│   ├── laporan/page.tsx
+│   └── pengaturan/page.tsx
+├── iot/                              # Layer koneksi IoT, Supabase, Realtime, & parser
+│   ├── authService.ts                # Autentikasi, profil, & cek house_members
+│   ├── controlService.ts             # Perangkat, device_commands, & control_logs
+│   ├── notificationService.ts        # Baca & tandai dibaca notifications
+│   ├── parser.ts                     # Parser JSONB readings/metrics & ekstraktor visual
+│   ├── realtimeService.ts            # Langganan postgres_changes Supabase Realtime
+│   ├── telemetryService.ts           # Subsystems, sensor_readings, & batch insert
+│   └── types.ts                      # Definisi tipe TypeScript seluruh tabel database
+├── state/
+│   └── SmartHouseContext.tsx         # State global, aksi perangkat, tema, & toast
+├── ui/                               # Layer tampilan (tanpa query Supabase langsung)
+│   ├── common/
+│   │   ├── ConfirmDialog.tsx
+│   │   ├── EmptyOrRlsState.tsx
+│   │   ├── StatusBadge.tsx
+│   │   ├── SubsystemIcon.tsx
+│   │   └── Switch.tsx
+│   ├── layout/
+│   │   ├── AuthModal.tsx
+│   │   └── ControlRoomShell.tsx
+│   └── views/
+│       ├── dashboard/
+│       │   ├── DashboardView.tsx
+│       │   ├── EnergySegmentedCard.tsx
+│       │   ├── GasSteppedCard.tsx
+│       │   ├── HeroShowcaseCard.tsx
+│       │   ├── HistogramTrendCard.tsx
+│       │   ├── OperationalStrip.tsx
+│       │   ├── QuickMetricsGrid.tsx
+│       │   └── SensorBarsCard.tsx
+│       ├── sensors/
+│       │   ├── ParameterChartCard.tsx
+│       │   └── SensorChartsView.tsx
+│       ├── control/
+│       │   ├── ControlHistoryList.tsx
+│       │   ├── DeviceControlCard.tsx
+│       │   └── DeviceControlView.tsx
+│       ├── notifications/
+│       │   └── NotificationsView.tsx
+│       ├── reports/
+│       │   ├── ExportPanel.tsx
+│       │   ├── ImportPanel.tsx
+│       │   └── ReportsView.tsx
+│       └── settings/
+│           └── SettingsView.tsx
+└── lib/
+    ├── constants.ts
+    ├── formatters.ts
+    ├── spreadsheet.ts
+    └── supabase.ts
+```
+
 ## Teknologi yang Digunakan
 
 | Komponen | Paket / Versi |
@@ -64,62 +137,6 @@ flowchart TD
 | `sensor_readings` | `id`, `subsystem`, `parameter_name`, `unit`, `value`, `recorded_at` | Riwayat pembacaan sensor untuk grafik dan laporan |
 | `notifications` | `id`, `alert_key`, `title`, `message`, `subsystem`, `severity`, `is_read`, `created_at` | Peringatan bahaya dan informasi sistem |
 | `control_logs` | `id`, `device_name`, `command_label`, `created_at`, `status` | Log riwayat controlling tambahan (opsional jika tersedia) |
-
-## Struktur Direktori
-
-```text
-src/
-├── app/                          # Route entrypoints Next.js App Router
-│   ├── globals.css               # Token tema Tailwind CSS v4 (terang dan gelap)
-│   ├── layout.tsx                # Root layout dengan SmartHouseProvider & shell navigasi
-│   ├── page.tsx                  # Rute Dashboard (/)
-│   ├── grafik/page.tsx           # Rute Grafik Sensor (/grafik)
-│   ├── kontrol/page.tsx          # Rute Kontrol & Otomatisasi (/kontrol)
-│   ├── notifikasi/page.tsx       # Rute Notifikasi (/notifikasi)
-│   ├── laporan/page.tsx          # Rute Laporan & Data (/laporan)
-│   └── pengaturan/page.tsx       # Rute Pengaturan (/pengaturan)
-├── components/
-│   ├── ui/                       # Komponen UI reusable
-│   │   ├── ConfirmDialog.tsx     # Dialog konfirmasi aksi perangkat sensitif
-│   │   ├── EmptyOrRlsState.tsx   # Tampilan saat data kosong atau terbatasi RLS
-│   │   ├── StatusBadge.tsx       # Pill status konsisten (online, offline, alert)
-│   │   ├── SubsystemIcon.tsx     # Ikon dan badge warna tiap subsistem & perangkat
-│   │   └── Switch.tsx            # Komponen toggle switch aksesibel
-│   └── layout/                   # Kerangka navigasi & modal global
-│       ├── AuthModal.tsx         # Modal login akun Supabase
-│       └── ControlRoomShell.tsx  # Sidebar, header terpadu, bottom nav mobile, & toast
-├── features/                     # Modul fitur per domain halaman
-│   ├── dashboard/
-│   │   ├── DashboardView.tsx
-│   │   ├── HouseSummaryPanel.tsx
-│   │   ├── LiveTelemetryPanel.tsx
-│   │   ├── SubsystemCard.tsx
-│   │   └── SubsystemVisual.tsx
-│   ├── sensors/
-│   │   ├── ParameterChartCard.tsx
-│   │   └── SensorChartsView.tsx
-│   ├── control/
-│   │   ├── ControlHistoryList.tsx
-│   │   ├── DeviceControlCard.tsx
-│   │   └── DeviceControlView.tsx
-│   ├── notifications/
-│   │   └── NotificationsView.tsx
-│   ├── reports/
-│   │   ├── ExportPanel.tsx
-│   │   ├── ImportPanel.tsx
-│   │   └── ReportsView.tsx
-│   └── settings/
-│       └── SettingsView.tsx
-├── context/
-│   └── SmartHouseContext.tsx     # State terpusat, Supabase Auth, dan Realtime postgres_changes
-├── lib/
-│   ├── constants.ts              # Konfigurasi navigasi, label subsistem, & perangkat
-│   ├── formatters.ts             # Parser JSONB readings/metrics & formatter tanggal/status
-│   ├── spreadsheet.ts            # Utilitas XLSX/CSV untuk export dan validasi import
-│   └── supabase.ts               # Inisialisasi Supabase client
-└── types/
-    └── smarthouse.ts             # Definisi tipe TypeScript untuk skema database
-```
 
 ## Cara Menjalankan Secara Lokal
 

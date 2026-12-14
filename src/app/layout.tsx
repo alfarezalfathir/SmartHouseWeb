@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import { SmartHouseProvider } from '@/context/SmartHouseContext';
-import { ControlRoomShell } from '@/components/layout/ControlRoomShell';
+import { SmartHouseProvider } from '@/state/SmartHouseContext';
+import { ControlRoomShell } from '@/ui/layout/ControlRoomShell';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',

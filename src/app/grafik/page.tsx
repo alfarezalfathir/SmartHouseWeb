@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
-import { SensorChartsView } from '@/features/sensors/SensorChartsView';
+import { SensorChartsView } from '@/ui/views/sensors/SensorChartsView';
 
 export default function GrafikPage() {
   return (

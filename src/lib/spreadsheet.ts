@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { SUBSYSTEM_ORDER } from '@/lib/constants';
-import { NotificationSeverity } from '@/types/smarthouse';
+import { NotificationSeverity } from '@/iot/types';
 
 export type ImportTarget = 'sensor_readings' | 'notifications';
 

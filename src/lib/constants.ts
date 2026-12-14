@@ -1,4 +1,4 @@
-import { DeviceId, RealtimeStatus, SubsystemType } from '@/types/smarthouse';
+import { DeviceId, RealtimeStatus, SubsystemType } from '@/iot/types';
 
 export const SUBSYSTEM_ORDER: SubsystemType[] = [
   'parking',

@@ -1,4 +1,4 @@
-import { NotificationsView } from '@/features/notifications/NotificationsView';
+import { NotificationsView } from '@/ui/views/notifications/NotificationsView';
 
 export default function NotifikasiPage() {
   return <NotificationsView />;

@@ -3,20 +3,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f6f2;
+  --background: #eef2ee;
   --foreground: #121d18;
   --surface: #ffffff;
-  --surface-muted: #f2f3ed;
-  --border-subtle: #e4e6de;
+  --surface-muted: #f2f5f2;
+  --border-subtle: #e0e7e0;
   --accent-pine: #144738;
 }
 
 .dark {
-  --background: #0b110f;
+  --background: #0a110e;
   --foreground: #e7eee9;
-  --surface: #121c19;
-  --surface-muted: #192622;
-  --border-subtle: #22332d;
+  --surface: #111b17;
+  --surface-muted: #182520;
+  --border-subtle: #20322b;
   --accent-pine: #34d399;
 }
 
@@ -33,6 +33,21 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   text-rendering: optimizeLegibility;
+}
+
+.bg-control-canvas {
+  background-color: #eef2ee;
+  background-image:
+    radial-gradient(at 14% 12%, rgba(20, 71, 56, 0.08) 0px, transparent 52%),
+    radial-gradient(at 88% 8%, rgba(110, 175, 130, 0.14) 0px, transparent 48%),
+    radial-gradient(at 72% 88%, rgba(20, 71, 56, 0.06) 0px, transparent 55%);
+}
+
+.dark .bg-control-canvas {
+  background-color: #0a110e;
+  background-image:
+    radial-gradient(at 14% 12%, rgba(20, 71, 56, 0.25) 0px, transparent 50%),
+    radial-gradient(at 88% 8%, rgba(16, 185, 129, 0.08) 0px, transparent 48%);
 }
 
 ::selection {
