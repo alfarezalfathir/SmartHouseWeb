@@ -10,13 +10,17 @@ import {
 } from '@/lib/formatters';
 import { SubsystemIcon } from '@/components/ui/SubsystemIcon';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { SubsystemVisual } from '@/features/dashboard/SubsystemVisual';
 
 interface SubsystemCardProps {
   subsystem: Subsystem;
 }
 
 export function SubsystemCard({ subsystem }: SubsystemCardProps) {
-  const items = parseSubsystemReadings(subsystem.readings, subsystem.metrics);
+  const items = parseSubsystemReadings(subsystem.readings, subsystem.metrics).slice(
+    0,
+    4
+  );
   const title = getSubsystemTitle(subsystem.type, subsystem.title);
 
   return (
@@ -55,24 +59,28 @@ export function SubsystemCard({ subsystem }: SubsystemCardProps) {
           </div>
         </div>
 
+        {/* Visual Sensor / State Indicator */}
+        <SubsystemVisual subsystem={subsystem} />
+
+        {/* Concise Metric Tiles */}
         {items.length > 0 ? (
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             {items.map((item) => (
               <div
                 key={item.key}
-                className="rounded-xl border border-[#E4E6DE]/60 bg-[#F2F3ED] px-3.5 py-2.5 dark:border-[#22332D]/70 dark:bg-[#192622]"
+                className="rounded-xl border border-[#E4E6DE]/60 bg-[#F2F3ED] px-3 py-2 dark:border-[#22332D]/70 dark:bg-[#192622]"
               >
-                <p className="truncate text-[11px] font-medium text-[#55635C] dark:text-[#98A8A0]">
+                <p className="truncate text-[10px] font-medium text-[#55635C] dark:text-[#98A8A0]">
                   {item.label}
                 </p>
-                <p className="mt-0.5 truncate text-sm font-bold tabular-nums text-[#121D18] dark:text-white">
+                <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-[#121D18] dark:text-white">
                   {item.value}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-[#E4E6DE]/60 bg-[#F2F3ED] px-3.5 py-3 text-xs text-[#55635C] dark:border-[#22332D]/70 dark:bg-[#192622] dark:text-[#98A8A0]">
+          <div className="mt-3 rounded-xl border border-[#E4E6DE]/60 bg-[#F2F3ED] px-3.5 py-2.5 text-xs text-[#55635C] dark:border-[#22332D]/70 dark:bg-[#192622] dark:text-[#98A8A0]">
             Menunggu pembacaan sensor dari subsistem ini.
           </div>
         )}
@@ -80,4 +88,3 @@ export function SubsystemCard({ subsystem }: SubsystemCardProps) {
     </Link>
   );
 }
-

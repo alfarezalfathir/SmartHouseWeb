@@ -21,6 +21,7 @@ import {
 import { EmptyOrRlsState } from '@/components/ui/EmptyOrRlsState';
 import { HouseSummaryPanel } from '@/features/dashboard/HouseSummaryPanel';
 import { SubsystemCard } from '@/features/dashboard/SubsystemCard';
+import { LiveTelemetryPanel } from '@/features/dashboard/LiveTelemetryPanel';
 
 export function DashboardView() {
   const {
@@ -117,6 +118,7 @@ export function DashboardView() {
       <HouseSummaryPanel
         greetingName={greetingName}
         lastUpdatedAt={lastUpdatedAt}
+        subsystems={subsystems}
         onlineSubsystems={onlineSubsystems}
         totalSubsystems={totalSubsystems}
         securityStatus={securityStatus}
@@ -144,7 +146,7 @@ export function DashboardView() {
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-48 animate-pulse rounded-2xl border border-[#E4E6DE] bg-white p-5 dark:border-[#22332D] dark:bg-[#121C19]"
+                className="h-56 animate-pulse rounded-2xl border border-[#E4E6DE] bg-white p-5 dark:border-[#22332D] dark:bg-[#121C19]"
               />
             ))}
           </div>
@@ -162,6 +164,9 @@ export function DashboardView() {
           </div>
         )}
       </section>
+
+      {/* Live Sensor Trend & Quick Device Control */}
+      <LiveTelemetryPanel />
 
       {/* Bottom Operational Split: Notifications & Recent Control */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

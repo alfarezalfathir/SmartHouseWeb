@@ -4,7 +4,7 @@ Aplikasi web pemantauan dan pengendalian rumah pintar untuk proyek **Smart House
 
 ## Fitur Utama
 
-- **Dashboard Ringkasan (`/`)**: Menampilkan status operasional rumah, jumlah subsistem online, kondisi keamanan, notifikasi belum dibaca, status otomatisasi perangkat, kartu metrik untuk 4 subsistem (`Parkiran`, `Jemuran & Lampu`, `Keamanan`, `Energi`), serta pratinjau notifikasi dan riwayat controlling terbaru.
+- **Dashboard Ringkasan (`/`)**: Menampilkan status operasional rumah dengan radial health ring, indikator visual 4 subsistem (`Parkiran` denah slot & palang, `Jemuran & Lampu` meter suhu/kelembapan, `Keamanan` gauge kadar gas & deteksi api, `Energi` indikator sel baterai), grafik tren sensor real-time, kontrol cepat perangkat, serta pratinjau notifikasi dan riwayat controlling terbaru.
 - **Grafik Sensor (`/grafik`)**: Visualisasi data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts, lengkap dengan filter subsistem, parameter, rentang waktu (`1 Jam`, `6 Jam`, `24 Jam`, `7 Hari`, `Semua`), ringkasan nilai minimum/rata-rata/maksimum, dan ekspor cepat ke CSV.
 - **Kontrol & Otomatisasi (`/kontrol`)**: Pengendalian manual dan toggle mode otomatis untuk `Palang Parkir`, `Jemuran Pakaian`, `Lampu LED Rumah`, dan `Alarm Darurat` (dengan dialog konfirmasi untuk perangkat yang memiliki `requires_confirmation`), serta **Riwayat Controlling** gabungan dari `device_commands` dan `control_logs`.
 - **Notifikasi (`/notifikasi`)**: Daftar peringatan sistem dengan filter `Semua` / `Belum Dibaca`, filter tingkat keparahan (`critical`, `warning`, `info`), filter subsistem, toggle aktivasi peringatan, serta aksi `Tandai dibaca` dan `Dibaca Semua`.
@@ -92,7 +92,9 @@ src/
 │   ├── dashboard/
 │   │   ├── DashboardView.tsx
 │   │   ├── HouseSummaryPanel.tsx
-│   │   └── SubsystemCard.tsx
+│   │   ├── LiveTelemetryPanel.tsx
+│   │   ├── SubsystemCard.tsx
+│   │   └── SubsystemVisual.tsx
 │   ├── sensors/
 │   │   ├── ParameterChartCard.tsx
 │   │   └── SensorChartsView.tsx

@@ -352,3 +352,258 @@ export function getUserInitials(name: string | null | undefined, email?: string 
   return source.slice(0, 2).toUpperCase();
 }
 
+export type SubsystemVisualSnapshot =
+  | {
+      type: 'parking';
+      slotsUsed: number;
+      slotsTotal: number;
+      gateOpen: boolean;
+      gateLabel: string;
+    }
+  | {
+      type: 'laundry_light';
+      tempC: number | null;
+      humidityPct: number | null;
+      clotheslineOut: boolean;
+      clotheslineLabel: string;
+      lampOn: boolean;
+      lampLabel: string;
+    }
+  | {
+      type: 'safety';
+      gasPpm: number | null;
+      flameDetected: boolean;
+      flameLabel: string;
+      alarmActive: boolean;
+    }
+  | {
+      type: 'energy';
+      batteryPct: number | null;
+      charging: boolean;
+      chargingLabel: string;
+    };
+
+function buildLookupMap(readings: unknown, metrics: unknown): Map<string, unknown> {
+  const map = new Map<string, unknown>();
+
+  const absorb = (source: unknown) => {
+    const parsed = tryParseJson(source);
+    if (Array.isArray(parsed)) {
+      for (const entry of parsed) {
+        if (!isRecord(entry)) continue;
+        const rawKey =
+          (typeof entry.key === 'string' && entry.key) ||
+          (typeof entry.label === 'string' && entry.label) ||
+          (typeof entry.name === 'string' && entry.name) ||
+          (typeof entry.parameter_name === 'string' && entry.parameter_name);
+        const val = entry.value ?? entry.val ?? entry.state ?? entry.status;
+        if (rawKey && val !== undefined) {
+          map.set(rawKey.trim().toLowerCase().replace(/[\s-]+/g, '_'), val);
+        }
+      }
+      return;
+    }
+    if (isRecord(parsed)) {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v === undefined || v === null) continue;
+        const normKey = k.trim().toLowerCase().replace(/[\s-]+/g, '_');
+        if (isRecord(v) && ('value' in v || 'val' in v)) {
+          map.set(normKey, v.value ?? v.val);
+        } else if (!Array.isArray(v) && !isRecord(v)) {
+          map.set(normKey, v);
+        }
+      }
+    }
+  };
+
+  absorb(readings);
+  absorb(metrics);
+  return map;
+}
+
+function pickFirst(map: Map<string, unknown>, keys: string[]): unknown {
+  for (const k of keys) {
+    if (map.has(k)) return map.get(k);
+  }
+  return undefined;
+}
+
+function parseNumberFromUnknown(val: unknown): number | null {
+  if (typeof val === 'number' && !Number.isNaN(val)) return val;
+  if (typeof val === 'string') {
+    const match = val.replace(',', '.').match(/-?\d+(\.\d+)?/);
+    if (match) {
+      const n = Number(match[0]);
+      return Number.isNaN(n) ? null : n;
+    }
+  }
+  return null;
+}
+
+function parseBoolFromText(val: unknown, trueWords: string[]): boolean {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val > 0;
+  if (typeof val === 'string') {
+    const lower = val.trim().toLowerCase();
+    return trueWords.some((w) => lower.includes(w));
+  }
+  return false;
+}
+
+export function extractSubsystemVisualData(
+  type: SubsystemType,
+  readings: unknown,
+  metrics: unknown
+): SubsystemVisualSnapshot {
+  const map = buildLookupMap(readings, metrics);
+
+  if (type === 'parking') {
+    let slotsUsed = parseNumberFromUnknown(
+      pickFirst(map, ['slots_used', 'occupied_slots'])
+    );
+    let slotsTotal = parseNumberFromUnknown(
+      pickFirst(map, ['slots_total', 'total_slots'])
+    );
+
+    const slotRaw = pickFirst(map, ['slot', 'slots', 'parking_slot']);
+    if (typeof slotRaw === 'string') {
+      const ratioMatch = slotRaw.match(/(\d+)\s*\/\s*(\d+)/);
+      if (ratioMatch) {
+        if (slotsUsed === null) slotsUsed = Number(ratioMatch[1]);
+        if (slotsTotal === null) slotsTotal = Number(ratioMatch[2]);
+      }
+    }
+
+    const total = Math.max(1, Math.min(6, Math.round(slotsTotal ?? 2)));
+    const used = Math.max(0, Math.min(total, Math.round(slotsUsed ?? 0)));
+
+    const gateRaw = pickFirst(map, ['palang', 'gate', 'gate_status', 'parking_gate']);
+    const gateOpen = parseBoolFromText(gateRaw, ['buka', 'open', 'aktif', 'on']);
+    const gateLabel =
+      typeof gateRaw === 'string' && gateRaw.trim()
+        ? gateRaw.trim()
+        : gateOpen
+          ? 'Terbuka'
+          : 'Tertutup';
+
+    return {
+      type: 'parking',
+      slotsUsed: used,
+      slotsTotal: total,
+      gateOpen,
+      gateLabel,
+    };
+  }
+
+  if (type === 'laundry_light') {
+    const tempC = parseNumberFromUnknown(
+      pickFirst(map, ['suhu', 'temperature', 'temp'])
+    );
+    const humidityPct = parseNumberFromUnknown(
+      pickFirst(map, ['kelembapan', 'humidity'])
+    );
+    const lineRaw = pickFirst(map, [
+      'jemuran',
+      'clothesline',
+      'clothesline_status',
+    ]);
+    const clotheslineOut = parseBoolFromText(lineRaw, ['keluar', 'out', 'open']);
+    const clotheslineLabel =
+      typeof lineRaw === 'string' && lineRaw.trim()
+        ? lineRaw.trim()
+        : clotheslineOut
+          ? 'Keluar'
+          : 'Masuk';
+
+    const lampRaw = pickFirst(map, ['lampu', 'lamp', 'house_lamp']);
+    const lampOn = parseBoolFromText(lampRaw, ['on', 'nyala', 'aktif']);
+    const lampLabel =
+      typeof lampRaw === 'string' && lampRaw.trim()
+        ? lampRaw.trim()
+        : lampOn
+          ? 'ON'
+          : 'OFF';
+
+    return {
+      type: 'laundry_light',
+      tempC,
+      humidityPct,
+      clotheslineOut,
+      clotheslineLabel,
+      lampOn,
+      lampLabel,
+    };
+  }
+
+  if (type === 'safety') {
+    const gasPpm = parseNumberFromUnknown(
+      pickFirst(map, ['kadar_gas', 'gas_ppm', 'gas_level', 'gas'])
+    );
+    const flameRaw = pickFirst(map, [
+      'deteksi_api',
+      'flame_detected',
+      'flame',
+      'fire',
+      'api',
+    ]);
+    const flameDetected = parseBoolFromText(flameRaw, [
+      'terdeteksi',
+      'ada',
+      'bahaya',
+      'true',
+      'ya',
+      'detected',
+    ]);
+    const flameLabel =
+      typeof flameRaw === 'string' && flameRaw.trim()
+        ? flameRaw.trim()
+        : flameDetected
+          ? 'Terdeteksi'
+          : 'Aman';
+
+    const alarmRaw = pickFirst(map, ['alarm', 'safety_alarm', 'sirine']);
+    const alarmActive = parseBoolFromText(alarmRaw, ['on', 'aktif', 'nyala']);
+
+    return {
+      type: 'safety',
+      gasPpm,
+      flameDetected,
+      flameLabel,
+      alarmActive,
+    };
+  }
+
+  const batteryPct = parseNumberFromUnknown(
+    pickFirst(map, ['baterai', 'battery_pct', 'battery_percent', 'battery_level', 'battery'])
+  );
+  const chargeRaw = pickFirst(map, [
+    'charging',
+    'pengisian',
+    'panel_surya',
+    'solar_panel',
+    'solar',
+    'status',
+  ]);
+  const charging = parseBoolFromText(chargeRaw, [
+    'mengisi',
+    'charging',
+    'aktif',
+    'on',
+    'true',
+  ]);
+  const chargingLabel =
+    typeof chargeRaw === 'string' && chargeRaw.trim()
+      ? chargeRaw.trim()
+      : charging
+        ? 'Mengisi'
+        : 'Siaga';
+
+  return {
+    type: 'energy',
+    batteryPct,
+    charging,
+    chargingLabel,
+  };
+}
+
+

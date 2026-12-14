@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { ArrowUpRight, Bell, Cpu, ShieldCheck, Wifi } from 'lucide-react';
-import { formatClockTime } from '@/lib/formatters';
+import { Subsystem } from '@/types/smarthouse';
+import { SUBSYSTEM_META, SUBSYSTEM_ORDER } from '@/lib/constants';
+import { formatClockTime, getSubsystemTitle } from '@/lib/formatters';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 interface HouseSummaryPanelProps {
   greetingName: string;
   lastUpdatedAt: string | null;
+  subsystems: Subsystem[];
   onlineSubsystems: number;
   totalSubsystems: number;
   securityStatus: 'Aman' | 'Waspada' | 'Bahaya';
@@ -19,6 +22,7 @@ interface HouseSummaryPanelProps {
 export function HouseSummaryPanel({
   greetingName,
   lastUpdatedAt,
+  subsystems,
   onlineSubsystems,
   totalSubsystems,
   securityStatus,
@@ -44,6 +48,12 @@ export function HouseSummaryPanel({
   const autoPct =
     totalDevices > 0 ? Math.round((autoModeCount / totalDevices) * 100) : 0;
 
+  // Radial ring geometry
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    ringCircumference - (onlinePct / 100) * ringCircumference;
+
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Left 5 cols: Deep Pine Architectural Status Card */}
@@ -59,19 +69,99 @@ export function HouseSummaryPanel({
             </span>
           </div>
 
-          <p className="mt-5 text-xs font-medium text-emerald-100/75">
-            Halo, {greetingName}
-          </p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight">
-            Status Operasional Rumah
-          </h2>
-          <p className="mt-2 text-xs leading-relaxed text-emerald-100/80">
-            Seluruh metrik subsistem, sensor lingkungan, dan antrean perintah
-            terhubung langsung ke basis data real-time.
-          </p>
+          {/* Greeting + Radial Health Ring */}
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-emerald-100/75">
+                Halo, {greetingName}
+              </p>
+              <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                Status Operasional Rumah
+              </h2>
+            </div>
+
+            <div
+              className="relative flex h-16 w-16 shrink-0 items-center justify-center"
+              title={`${onlinePct}% subsistem online`}
+            >
+              <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.16)"
+                  strokeWidth="5"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={
+                    securityStatus === 'Bahaya'
+                      ? '#FCA5A5'
+                      : securityStatus === 'Waspada'
+                        ? '#FCD34D'
+                        : '#6EE7B7'
+                  }
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <span className="absolute text-xs font-bold tabular-nums text-white">
+                {onlinePct}%
+              </span>
+            </div>
+          </div>
+
+          {/* Compact 2x2 Subsystem Status Strip */}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {SUBSYSTEM_ORDER.map((subKey) => {
+              const found = subsystems.find((s) => s.type === subKey);
+              const label = found
+                ? getSubsystemTitle(found.type, found.title)
+                : SUBSYSTEM_META[subKey].title;
+
+              let dotClass = 'bg-white/35';
+              let statusText = 'Menunggu';
+              if (found) {
+                if (found.has_alert) {
+                  dotClass = 'bg-red-400 animate-pulse';
+                  statusText = 'Peringatan';
+                } else if (found.is_online) {
+                  dotClass = 'bg-emerald-400';
+                  statusText = 'Online';
+                } else {
+                  dotClass = 'bg-slate-400';
+                  statusText = 'Offline';
+                }
+              }
+
+              return (
+                <div
+                  key={subKey}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-[11px]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
+                    <span className="truncate font-semibold text-white/95">
+                      {label}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[10px] text-emerald-100/70">
+                    {statusText}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4">
           <Link
             href="/kontrol"
             className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#123F32] transition hover:bg-emerald-50"
@@ -205,4 +295,3 @@ export function HouseSummaryPanel({
     </section>
   );
 }
-
