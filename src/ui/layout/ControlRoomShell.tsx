@@ -176,7 +176,12 @@ export function ControlRoomShell({ children }: { children: React.ReactNode }) {
 
             <div className="flex shrink-0 items-center gap-2">
               <div className="hidden items-center gap-2 rounded-full border border-[#DCE4DC] bg-[#F6F8F6] px-3 py-1.5 text-xs md:flex dark:border-[#20322B] dark:bg-[#182520]">
-                <span className={`h-2 w-2 rounded-full ${rtInfo.dot}`} />
+                <span className="relative flex h-2 w-2 items-center justify-center">
+                  {realtimeStatus === 'connected' && (
+                    <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+                  )}
+                  <span className={`relative h-2 w-2 rounded-full ${rtInfo.dot}`} />
+                </span>
                 <span className="font-semibold text-[#121D18] dark:text-[#E7EEE9]">
                   {rtInfo.text}
                 </span>
@@ -192,7 +197,7 @@ export function ControlRoomShell({ children }: { children: React.ReactNode }) {
                 disabled={isRefreshing}
                 title="Segarkan seluruh data"
                 aria-label="Segarkan data"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] disabled:opacity-60 dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] active:scale-95 disabled:opacity-60 dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -203,7 +208,7 @@ export function ControlRoomShell({ children }: { children: React.ReactNode }) {
                 href="/notifikasi"
                 title="Buka Notifikasi"
                 aria-label="Buka Notifikasi"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] active:scale-95 dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
               >
                 <Bell className="h-4 w-4" />
                 {notificationsEnabled && unreadCount > 0 && (
@@ -218,7 +223,7 @@ export function ControlRoomShell({ children }: { children: React.ReactNode }) {
                 onClick={toggleDarkMode}
                 title={darkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
                 aria-label="Ubah tema warna"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE4DC] bg-white text-[#121D18] transition hover:bg-[#EEF3EE] active:scale-95 dark:border-[#20322B] dark:bg-[#182520] dark:text-[#E7EEE9] dark:hover:bg-[#20322B]"
               >
                 {darkMode ? (
                   <Sun className="h-4 w-4" />
@@ -301,7 +306,7 @@ export function ControlRoomShell({ children }: { children: React.ReactNode }) {
             return (
               <div
                 key={toast.id}
-                className={`flex items-start justify-between gap-2.5 rounded-2xl border p-3.5 shadow-lg ${variantStyle}`}
+                className={`animate-toast-in flex items-start justify-between gap-2.5 rounded-2xl border p-3.5 shadow-lg ${variantStyle}`}
               >
                 <div className="min-w-0">
                   <p className="text-xs font-bold">{toast.title}</p>

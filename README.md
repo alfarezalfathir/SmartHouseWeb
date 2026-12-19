@@ -5,7 +5,7 @@ Aplikasi web pemantauan dan pengendalian rumah pintar untuk proyek **Smart House
 ## Fitur Utama
 
 - **Dashboard Ringkasan (`/`)**: Panel showcase visual Smart House 1 dengan kartu kaca `Ringkasan Rumah` (semi-circle gauge status online, keamanan, dan otomatisasi), kartu energi segmented bar, aktivitas & tren sensor (histogram dan stepped area chart kadar gas `ppm`), kartu metrik cepat (`Suhu Ruang`, `Kelembapan`, `Slot Parkiran`, `Jemuran & Lampu`), serta panel kontrol cepat perangkat, riwayat controlling, dan notifikasi terbaru.
-- **Grafik Sensor (`/grafik`)**: Visualisasi data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts, lengkap dengan filter subsistem, parameter, rentang waktu (`1 Jam`, `6 Jam`, `24 Jam`, `7 Hari`, `Semua`), ringkasan nilai minimum/rata-rata/maksimum, dan ekspor cepat ke CSV.
+- **Grafik Sensor (`/grafik`)**: Visualisasi interaktif data historis dan real-time dari tabel `sensor_readings` menggunakan Recharts dengan pilihan mode (`Area`, `Garis`, `Batang`), toggle garis `Rata-rata`, slider `Zoom` rentang waktu, zona ambang bahaya otomatis, penjelasan kondisi sensor dalam bahasa Indonesia, angka beranimasi halus, filter subsistem/parameter/waktu, serta ekspor cepat ke CSV.
 - **Kontrol & Otomatisasi (`/kontrol`)**: Pengendalian manual dan toggle mode otomatis untuk `Palang Parkir`, `Jemuran Pakaian`, `Lampu LED Rumah`, dan `Alarm Darurat` (dengan dialog konfirmasi untuk perangkat yang memiliki `requires_confirmation`), serta **Riwayat Controlling** gabungan dari `device_commands` dan `control_logs`.
 - **Notifikasi (`/notifikasi`)**: Daftar peringatan sistem dengan filter `Semua` / `Belum Dibaca`, filter tingkat keparahan (`critical`, `warning`, `info`), filter subsistem, toggle aktivasi peringatan, serta aksi `Tandai dibaca` dan `Dibaca Semua`.
 - **Laporan & Data (`/laporan`)**: Ekspor laporan ke format `.xlsx` (termasuk bundel multi-sheet lengkap) dan `.csv`, serta impor data massal dari file `.xlsx`, `.xls`, atau `.csv` ke tabel `sensor_readings` dan `notifications` dengan unduhan template dan validasi baris.
@@ -40,6 +40,28 @@ flowchart TD
     G --> H["Status perangkat dan Riwayat Controlling terbarui otomatis"]
 ```
 
+### 3. Alur Koneksi Kode Web ke IoT (Per Layer)
+
+Supabase berperan sebagai jembatan tengah antara perangkat IoT/ESP32 dan aplikasi web. Di dalam kode, rantai koneksinya terpisah per layer agar mudah ditelusuri:
+
+```mermaid
+flowchart LR
+    HW["Perangkat IoT / ESP32"] <-->|"Kirim data & baca perintah"| SB[("Supabase (PostgreSQL + Realtime)")]
+    SB <-->|"Koneksi API & WebSocket"| CFG[".env.local & src/lib/supabase.ts"]
+    CFG --> IOT["src/iot/* (telemetryService, controlService, realtimeService, notificationService, authService, parser)"]
+    IOT --> STATE["src/state/SmartHouseContext.tsx (useSmartHouse)"]
+    STATE --> UI["src/ui/* (Dashboard, Grafik, Kontrol, Notifikasi, Laporan, Pengaturan)"]
+```
+
+## Daftar Sensor & Aktuator
+
+| Subsistem | Sensor yang Dipakai | Parameter / Ambang Otomatisasi | Aktuator (Perangkat) |
+| --- | --- | --- | --- |
+| **Parkiran** (`parking`) | Sensor kendaraan masuk & sensor slot parkir (IR / ultrasonik) | Jumlah slot terisi (`0/2` - `2/2`) dan deteksi kendaraan masuk | **Palang Parkir** (`parking_gate`) — buka otomatis saat kendaraan terdeteksi |
+| **Jemuran & Lampu** (`laundry_light`) | Sensor Suhu (`°C`), Kelembapan (`%`), Hujan, dan Cahaya (LDR) | Kelembapan `> 75%` atau hujan menarik jemuran masuk; kondisi gelap menyalakan lampu | **Jemuran Pakaian** (`clothesline`) & **Lampu LED Rumah** (`house_lamp`) |
+| **Keamanan** (`safety`) | Sensor Kadar Gas (`ppm`) & Sensor Api (Flame) | Gas `> 230 ppm` atau api terdeteksi mengaktifkan sirine dan notifikasi kritis | **Alarm Darurat** (`safety_alarm`) |
+| **Energi** (`energy`) | Sensor Tegangan Panel Surya (`V`) & Kapasitas Baterai (`%`, status `Charging`) | Pemantauan pengisian daya panel surya dan peringatan baterai rendah (`< 30%`) | Pemantauan daya dan notifikasi |
+
 ## Pemisahan Layer Kode (`src/`)
 
 Basis kode dipisahkan secara tegas antara **layer koneksi IoT/Supabase** dan **layer UI**:
@@ -73,6 +95,7 @@ src/
 │   └── SmartHouseContext.tsx         # State global, aksi perangkat, tema, & toast
 ├── ui/                               # Layer tampilan (tanpa query Supabase langsung)
 │   ├── common/
+│   │   ├── AnimatedNumber.tsx
 │   │   ├── ConfirmDialog.tsx
 │   │   ├── EmptyOrRlsState.tsx
 │   │   ├── StatusBadge.tsx
@@ -109,6 +132,7 @@ src/
 └── lib/
     ├── constants.ts
     ├── formatters.ts
+    ├── sensorInsights.ts
     ├── spreadsheet.ts
     └── supabase.ts
 ```

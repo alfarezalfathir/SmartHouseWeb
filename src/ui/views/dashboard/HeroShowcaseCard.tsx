@@ -5,6 +5,7 @@ import { ArrowUpRight, Home } from 'lucide-react';
 import { Subsystem } from '@/iot/types';
 import { SUBSYSTEM_META, SUBSYSTEM_ORDER } from '@/lib/constants';
 import { formatClockTime, getSubsystemTitle } from '@/lib/formatters';
+import { AnimatedNumber } from '@/ui/common/AnimatedNumber';
 
 interface HeroShowcaseCardProps {
   greetingName: string;
@@ -33,17 +34,20 @@ export function HeroShowcaseCard({
   let statusLabel = 'Sistem Normal';
   let gaugeStroke = '#1B6B50';
   let statusDot = 'bg-emerald-500';
+  let pulseRingColor = 'bg-emerald-400';
   if (securityStatus === 'Bahaya') {
     statusLabel = 'Bahaya Terdeteksi';
     gaugeStroke = '#DC2626';
-    statusDot = 'bg-red-500 animate-pulse';
+    statusDot = 'bg-red-500';
+    pulseRingColor = 'bg-red-400';
   } else if (
     securityStatus === 'Waspada' ||
     (totalSubsystems > 0 && onlineSubsystems < totalSubsystems)
   ) {
     statusLabel = 'Perlu Perhatian';
     gaugeStroke = '#D97706';
-    statusDot = 'bg-amber-500 animate-pulse';
+    statusDot = 'bg-amber-500';
+    pulseRingColor = 'bg-amber-400';
   }
 
   const r = 66;
@@ -51,18 +55,23 @@ export function HeroShowcaseCard({
   const dashOffset = arcLength - (onlinePct / 100) * arcLength;
 
   return (
-    <div className="relative flex min-h-[370px] flex-col justify-between overflow-hidden rounded-[24px] border border-[#DCE4DC] bg-[#123F32] p-4 shadow-xs sm:p-5 lg:min-h-[430px] dark:border-[#20322B]">
+    <div className="group relative flex min-h-[370px] flex-col justify-between overflow-hidden rounded-[24px] border border-[#DCE4DC] bg-[#123F32] p-4 shadow-xs sm:p-5 lg:min-h-[430px] dark:border-[#20322B]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/smarthouse-hero.jpg"
         alt="Visualisasi Eksterior Smart House 1"
-        className="absolute inset-0 h-full w-full object-cover object-center"
+        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/45" />
 
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#121D18] shadow-xs backdrop-blur-md dark:border-white/15 dark:bg-[#111B17]/80 dark:text-white">
-          <span className={`h-2 w-2 rounded-full ${statusDot}`} />
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#121D18] shadow-xs backdrop-blur-md dark:border-white/15 dark:bg-[#111B17]/85 dark:text-white">
+          <span className="relative flex h-2 w-2 items-center justify-center">
+            <span
+              className={`animate-pulse-ring absolute inline-flex h-full w-full rounded-full ${pulseRingColor}`}
+            />
+            <span className={`relative h-2 w-2 rounded-full ${statusDot}`} />
+          </span>
           <span>Halo, {greetingName}</span>
           <span className="text-[#94A39B]">•</span>
           <span className="font-mono text-[11px] tabular-nums text-[#55635C] dark:text-[#98A8A0]">
@@ -85,7 +94,7 @@ export function HeroShowcaseCard({
               <Link
                 key={subKey}
                 href={`/grafik?subsystem=${subKey}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#121D18] backdrop-blur-md transition hover:bg-white dark:border-white/15 dark:bg-[#111B17]/80 dark:text-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/82 px-2.5 py-1 text-[11px] font-semibold text-[#121D18] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-sm dark:border-white/15 dark:bg-[#111B17]/82 dark:text-white"
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
                 {title}
@@ -96,7 +105,7 @@ export function HeroShowcaseCard({
       </div>
 
       <div className="relative z-10 my-auto flex justify-center py-4">
-        <div className="w-full max-w-[300px] rounded-[22px] border border-white/75 bg-white/85 p-5 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-[#111B17]/88">
+        <div className="w-full max-w-[304px] rounded-[22px] border border-white/75 bg-white/86 p-5 shadow-xl backdrop-blur-md transition-transform duration-300 hover:scale-[1.015] dark:border-white/15 dark:bg-[#111B17]/88">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E6EFEA] text-[#144738] dark:bg-emerald-950/70 dark:text-emerald-300">
@@ -110,9 +119,9 @@ export function HeroShowcaseCard({
             <Link
               href="/kontrol"
               title="Buka Kontrol & Otomatisasi"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE4DC] bg-white/90 text-[#121D18] transition hover:bg-[#144738] hover:text-white dark:border-[#253630] dark:bg-[#182520] dark:text-white"
+              className="group/btn flex h-7 w-7 items-center justify-center rounded-full border border-[#DCE4DC] bg-white/90 text-[#121D18] transition hover:bg-[#144738] hover:text-white dark:border-[#253630] dark:bg-[#182520] dark:text-white"
             >
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
             </Link>
           </div>
 
@@ -134,13 +143,13 @@ export function HeroShowcaseCard({
                 strokeLinecap="round"
                 strokeDasharray={arcLength}
                 strokeDashoffset={dashOffset}
-                className="transition-all duration-700"
+                className="transition-all duration-700 ease-out"
               />
             </svg>
 
             <div className="-mt-12 text-center">
-              <p className="text-3xl font-bold tracking-tight tabular-nums text-[#121D18] dark:text-white">
-                {onlinePct}%
+              <p className="text-3xl font-bold tracking-tight text-[#121D18] dark:text-white">
+                <AnimatedNumber value={onlinePct} suffix="%" durationMs={650} />
               </p>
               <p className="mt-0.5 text-xs font-semibold text-[#55635C] dark:text-[#98A8A0]">
                 {statusLabel}
@@ -185,7 +194,7 @@ export function HeroShowcaseCard({
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center justify-between text-[11px] font-medium text-white/85">
+      <div className="relative z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
         <span>Smart House 1 • Kelompok 4 ITENAS</span>
         <Link href="/grafik" className="underline-offset-2 hover:underline">
           Lihat Semua Grafik →
@@ -194,4 +203,3 @@ export function HeroShowcaseCard({
     </div>
   );
 }
-

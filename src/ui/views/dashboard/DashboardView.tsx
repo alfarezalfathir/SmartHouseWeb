@@ -92,7 +92,7 @@ export function DashboardView() {
         />
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <section className="animate-enter stagger-1 grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <HeroShowcaseCard
                 greetingName={greetingName}
@@ -112,7 +112,7 @@ export function DashboardView() {
             </div>
           </section>
 
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <section className="animate-enter stagger-2 grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <QuickMetricsGrid subsystems={subsystems} />
             </div>
@@ -127,7 +127,9 @@ export function DashboardView() {
             </div>
           </section>
 
-          <OperationalStrip />
+          <div className="animate-enter stagger-3">
+            <OperationalStrip />
+          </div>
         </>
       )}
     </div>
